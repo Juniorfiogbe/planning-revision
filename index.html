@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planning de Révision Médicale</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            950: '#0a0f1a',
+                        },
+                        teal: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animation fluide pour l'accordéon */
+        .accordion-content {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.32s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .accordion-item.open .accordion-content {
+            grid-template-rows: 1fr;
+        }
+        .accordion-inner {
+            overflow: hidden;
+        }
+        .accordion-chevron {
+            transition: transform 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .accordion-item.open .accordion-chevron {
+            transform: rotate(180deg);
+        }
+
+        /* Style personnalisé pour les cases à cocher R1 / R2 */
+        .check-btn {
+            transition: all 0.18s ease-in-out;
+        }
+        .check-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* Barre de progression animée */
+        .progress-bar-fill {
+            transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Masquer la barre de défilement sur les petits écrans si nécessaire */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-[#F8FAFC] dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased min-h-screen transition-colors duration-300">
+
+    <!-- En-tête fixe / sticky -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4">
+            <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white shadow-sm shadow-teal-500/20">
+                        <i data-lucide="stethoscope" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-display font-bold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white leading-tight">
+                            Planning de Révision
+                        </h1>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                            Suivi médical • R1 & R2
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Actions de l'en-tête -->
+                <div class="flex items-center gap-2">
+                    <button id="themeToggle" type="button" aria-label="Changer de thème"
+                        class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+                        <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- Tableau de bord global de progression -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400 mb-1">
+                        <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                        Progression globale
+                    </span>
+                    <div class="flex items-baseline gap-2.5">
+                        <span id="globalPercent" class="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">0%</span>
+                        <span id="globalFraction" class="text-sm font-medium text-slate-500 dark:text-slate-400">0 / 0 cases validées</span>
+                    </div>
+                </div>
+
+                <!-- Statistiques détaillées -->
+                <div class="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3">
+                    <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-100 dark:border-teal-900/50">
+                        <div class="w-2.5 h-2.5 rounded-full bg-teal-500"></div>
+                        <div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-300">R1 Validés</div>
+                            <div id="statR1" class="text-sm font-bold text-slate-900 dark:text-white">0 / 0</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/50">
+                        <div class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
+                        <div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">R2 Validés</div>
+                            <div id="statR2" class="text-sm font-bold text-slate-900 dark:text-white">0 / 0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barre de progression globale -->
+            <div class="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div id="globalProgressBar" class="progress-bar-fill h-full w-0 bg-gradient-to-r from-teal-500 via-teal-400 to-emerald-500 rounded-full"></div>
+            </div>
+            
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span class="flex items-center gap-1.5">
+                    <i data-lucide="save" class="w-3.5 h-3.5 text-emerald-500"></i>
+                    Sauvegarde automatique activée sur cet appareil
+                </span>
+                <span id="completedChaptersBadge" class="font-medium text-slate-600 dark:text-slate-300">0 chapitre 100% révisé (R1 + R2)</span>
+            </div>
+        </section>
+
+        <!-- Barre d'outils : Recherche + Boutons d'action -->
+        <section class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="searchInput" type="text" placeholder="Rechercher une matière ou un chapitre..."
+                    class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-all shadow-sm">
+                <button id="clearSearchBtn" type="button" aria-label="Effacer la recherche"
+                    class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="toggleAllBtn" type="button"
+                    class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-sm cursor-pointer">
+                    <i data-lucide="chevrons-up-down" class="w-4 h-4 text-slate-500"></i>
+                    <span id="toggleAllText">Tout déplier</span>
+                </button>
+                <button id="resetBtn" type="button" title="Réinitialiser la progression"
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-200 dark:hover:border-rose-900/60 hover:bg-rose-50/50 dark:hover:bg-rose-950/30 transition-colors shadow-sm cursor-pointer">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Réinitialiser</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Liste des matières (Accordéons) -->
+        <section id="subjectsContainer" class="space-y-3.5">
+            <!-- Généré dynamiquement par JavaScript -->
+        </section>
+
+        <!-- Message si aucun résultat de recherche -->
+        <div id="emptySearchState" class="hidden text-center py-12 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-3 text-slate-400">
+                <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">Aucun résultat trouvé</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Essaie un autre mot-clé ou efface la recherche pour revoir tout le programme.</p>
+        </div>
+
+        <!-- Section spéciale : Anglais (Rappel) -->
+        <section id="englishReminderCard" class="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/40 dark:from-amber-950/30 dark:to-slate-900 border border-amber-200/80 dark:border-amber-900/50 p-5 sm:p-6 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <i data-lucide="bell-ring" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <h2 class="font-display font-bold text-base text-slate-900 dark:text-white">Anglais</h2>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-200/70 dark:bg-amber-900/70 text-amber-800 dark:text-amber-200">
+                                Rappel — À ne pas oublier
+                            </span>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Pas de chapitres spécifiques listés, mais cette matière fait bien partie du programme : pense à faire une révision générale d'anglais médical.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Cases R1 / R2 pour l'anglais -->
+                <div id="englishCheckboxes" class="flex items-center gap-2.5 sm:shrink-0 pl-13 sm:pl-0">
+                    <!-- Généré par JS -->
+                </div>
+            </div>
+        </section>
+
+        <footer class="text-center text-xs text-slate-400 dark:text-slate-500 pt-2 pb-6">
+            Bon courage pour tes révisions ! Chaque case cochée te rapproche de ton objectif.
+        </footer>
+    </main>
+
+    <!-- Modale de confirmation de réinitialisation (remplace confirm()) -->
+    <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl max-w-sm w-full p-6 animate-[fadeIn_0.15s_ease-out]">
+            <div class="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-4">
+                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white mb-2">Réinitialiser la progression ?</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
+                Toutes les cases R1 et R2 cochées seront décochées définitivement. Cette action est irréversible.
+            </p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button id="cancelResetBtn" type="button"
+                    class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+                    Annuler
+                </button>
+                <button id="confirmResetBtn" type="button"
+                    class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors cursor-pointer shadow-sm">
+                    Tout réinitialiser
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de l'application -->
+    <script>
+        // ============================================================
+        // 1. DONNÉES EXACTES ET COMPLÈTES DU PROGRAMME
+        // ============================================================
+        const CURRICULUM = [
+            {
+                id: 'endocrino',
+                name: 'Endocrinologie',
+                icon: 'activity',
+                accent: 'teal',
+                chapters: [
+                    'Généralités sur le diabète sucré',
+                    'Complications aiguës du diabète sucré',
+                    'Complications chroniques du diabète sucré',
+                    'Hyperthyroïdie',
+                    'Hypothyroïdie',
+                    'Syndrome de Cushing',
+                    'Insuffisance surrénalienne',
+                    'Hyperprolactinémie (prolactinome)'
+                ]
+            },
+            {
+                id: 'rhumato',
+                name: 'Rhumatologie',
+                icon: 'bone',
+                accent: 'sky',
+                chapters: [
+                    'Diagnostic des polyarthrites',
+                    'Diagnostic des lombalgies',
+                    'Généralités sur l\'arthrose',
+                    'Coxarthrose',
+                    'Gonarthrose',
+                    'Les lombosciatiques communes',
+                    'Diagnostic des spondylodyscites',
+                    'Arthrites infectieuses',
+                    'La goutte',
+                    'Polyarthrite rhumatoïde',
+                    'Spondylarthrites',
+                    'Ostéoporose commune',
+                    'Diagnostic des métastases osseuses'
+                ]
+            },
+            {
+                id: 'maladies_systeme',
+                name: 'Maladies du système',
+                icon: 'shield-alert',
+                accent: 'indigo',
+                chapters: [
+                    'Maladies auto-immunes',
+                    'Lupus systémique',
+                    'Sclérodermie systémique',
+                    'Maladie de Sjögren',
+                    'Sarcoïdose',
+                    'Maladie de Behçet',
+                    'Artérites à cellules géantes (Maladie de Horton)',
+                    'SAPL'
+                ]
+            },
+            {
+                id: 'anapath',
+                name: 'Anatomie et cytologie pathologique',
+                icon: 'microscope',
+                accent: 'emerald',
+                subgroups: [
+                    {
+                        title: 'Cancers',
+                        chapters: [
+                            'Introduction à l\'Anatomie pathologie',
+                            'Cancers de l\'oesophage',
+                            'Cancers de l\'estomac',
+                            'Cancers Colorectaux',
+                            'Cancers du foie',
+                            'Cancers du pancréas',
+                            'Tumeurs bénignes gynécologiques et mammaires',
+                            'Cancers du sein',
+                            'Lésions précancéreuses et cancer du col de l\'utérus',
+                            'Cancer du vagin et de la vulve',
+                            'Cancer de la prostate',
+                            'Cancer de l\'endomètre',
+                            'Cancer de l\'ovaire',
+                            'Tumeurs bénignes du rein',
+                            'Cancer de la vessie',
+                            'Cancer du rein',
+                            'Tumeurs bénignes de la vessie et de la prostate'
+                        ]
+                    },
+                    {
+                        title: 'Pathologies inflammatoires',
+                        chapters: [
+                            'Oesophagites',
+                            'Gastrites',
+                            'Colites'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'neurochir',
+                name: 'Neurochirurgie',
+                icon: 'brain',
+                accent: 'violet',
+                chapters: [
+                    'Syndrome de la queue de cheval',
+                    'Suppurations intracrâniennes',
+                    'Hémorragies méningées',
+                    'Hydrocéphalie chez l’enfant',
+                    'Compression médullaire lente',
+                    'Traumatisme crânien',
+                    'Le traumatisme du rachis'
+                ]
+            },
+            {
+                id: 'chir_ped',
+                name: 'Chirurgie pédiatrique',
+                icon: 'baby',
+                accent: 'cyan',
+                chapters: [
+                    'Séquelles de poliomyélite chez l\'enfant et déviations axiales du genou',
+                    'Hernies diaphragmatiques congénitales',
+                    'Malformations urogénitales : testicules anormalement descendus',
+                    'Hernie ombilicale',
+                    'Hernie inguinale de l\'enfant',
+                    'Les lésions congénitales de l\'oesophage : atrésie de l\'oesophage',
+                    'Maladie de HIRSCHSPRUNG',
+                    'Malformation congénitale des mains et des pieds',
+                    'Trouble de la statique vertébrale chez l\'enfant',
+                    'Occlusion néonatale',
+                    'Invagination intestinale aiguë',
+                    'Sténose hypertrophique du pylore',
+                    'Ostéomyélites aiguës de l\'enfant'
+                ]
+            },
+            {
+                id: 'psychiatrie',
+                name: 'Psychiatrie',
+                icon: 'heart-handshake',
+                accent: 'slate',
+                chapters: [
+                    'Le normal et le pathologique',
+                    'Généralités sur les névroses',
+                    'Généralités sur les psychoses',
+                    'Notion de structure',
+                    'Défense sociale contre folie',
+                    'Causes des troubles mentaux',
+                    'Troubles dépressifs (exposé)',
+                    'Troubles bipolaires (exposé)',
+                    'Troubles anxieux (exposé)',
+                    'Psychoses aigues (exposé)',
+                    'Schizophrénie (exposé)',
+                    'Psychoses chroniques non dissociatives (exposé)',
+                    'Manifestations neuropsychiatriques de l\'infection à VIH (exposé)',
+                    'Les généralités sur le psychotraumatisme (exposé)',
+                    'Les psychotropes (exposé)',
+                    'Les psychothérapies (exposé)'
+                ]
+            },
+            {
+                id: 'dermato',
+                name: 'Dermatologie',
+                icon: 'sparkles',
+                accent: 'teal',
+                chapters: [
+                    'Histologie et physiologie de la peau normale',
+                    'Viroses cutanées non tumorale',
+                    'Viroses cutanées tumorale',
+                    'Lésions élémentaires',
+                    'Dermatite atopique',
+                    'Eczéma de contact',
+                    'Mycoses superficielles',
+                    'Infections cutanées à germes banales: dermohypodermites bactériennes',
+                    'Les uréthrites non gonococciques',
+                    'Les uréthrites gonococciques (la gonococcie)',
+                    'Le chancre Mou',
+                    'Infections cutanées à germes banales: pyodermites',
+                    'Aspects cutanéo-muqueux de l\'infection à VIH',
+                    'Parasitoses cutanées',
+                    'Ulcère de Buruli',
+                    'Acné',
+                    'Lichen cutanéo-muqueux',
+                    'Psoriasis',
+                    'Dermatoses bulleuses auto-immunes sous épidermiques',
+                    'Maladie lupique',
+                    'La syphilis',
+                    'Tréponématoses endémiques non vénériennes',
+                    'Toxidermies',
+                    'Lèpre',
+                    'Pemphigus',
+                    'Notions de thérapeutique locale en dermatologie',
+                    'Angiomes et Naevi'
+                ]
+            },
+            {
+                id: 'imagerie',
+                name: 'Imagerie chirurgicale',
+                icon: 'scan',
+                accent: 'sky',
+                chapters: [
+                    'Imagerie des masses abdomino-pelviennes chez l\'enfant'
+                ]
+            }
+        ];
+
+        const ENGLISH_ITEM_ID = 'anglais_general';
+
+        // ============================================================
+        // 2. GESTION DE L'ÉTAT & LOCALSTORAGE
+        // ============================================================
+        const STORAGE_KEY = 'medical_revision_tracker_v1';
+        const THEME_KEY = 'medical_revision_theme_v1';
+
+        let progressState = {};
+        let openSubjects = new Set(); // Aucune matière ouverte par défaut (tout propre)
+        let currentSearch = '';
+        let allExpanded = false;
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                progressState = saved ? JSON.parse(saved) : {};
+            } catch (e) {
+                progressState = {};
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(progressState));
+            } catch (e) {
+                // Ignore les erreurs de quota
+            }
+        }
+
+        function getChapterKey(subjectId, index, subgroupIndex = null) {
+            return subgroupIndex !== null
+                ? `${subjectId}_sg${subgroupIndex}_c${index}`
+                : `${subjectId}_c${index}`;
+        }
+
+        function isChecked(key, type) {
+            return Boolean(progressState[key] && progressState[key][type]);
+        }
+
+        function toggleCheck(key, type) {
+            if (!progressState[key]) {
+                progressState[key] = { r1: false, r2: false };
+            }
+            progressState[key][type] = !progressState[key][type];
+            saveState();
+            updateUI();
+        }
+
+        // Récupérer tous les chapitres d'une matière (à plat avec leur clé unique)
+        function getSubjectChapters(subject) {
+            const list = [];
+            if (subject.subgroups) {
+                subject.subgroups.forEach((sg, sgIdx) => {
+                    sg.chapters.forEach((title, cIdx) => {
+                        list.push({
+                            key: getChapterKey(subject.id, cIdx, sgIdx),
+                            title,
+                            subgroupTitle: sg.title
+                        });
+                    });
+                });
+            } else {
+                subject.chapters.forEach((title, cIdx) => {
+                    list.push({
+                        key: getChapterKey(subject.id, cIdx),
+                        title,
+                        subgroupTitle: null
+                    });
+                });
+            }
+            return list;
+        }
+
+        // Normalisation pour la recherche insensible aux accents
+        function normalizeText(str) {
+            return str
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+        }
+
+        // ============================================================
+        // 3. RENDU DES COMPOSANTS
+        // ============================================================
+        function createCheckboxButtonHTML(key, type, label) {
+            const checked = isChecked(key, type);
+            const activeColors = type === 'r1'
+                ? 'bg-teal-600 text-white border-teal-600 shadow-sm shadow-teal-600/20'
+                : 'bg-emerald-600 text-white border-emerald-600 shadow-sm shadow-emerald-600/20';
+            const inactiveColors = 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-teal-400 dark:hover:border-teal-600 hover:bg-teal-50/40 dark:hover:bg-teal-950/20';
+
+            return `
+                <button
+                    type="button"
+                    data-key="${key}"
+                    data-type="${type}"
+                    aria-pressed="${checked}"
+                    aria-label="Marquer ${label} comme ${checked ? 'non fait' : 'fait'}"
+                    class="check-btn inline-flex items-center justify-center gap-1.5 min-w-[58px] px-2.5 py-2 rounded-lg border text-xs font-bold tracking-wide cursor-pointer select-none ${checked ? activeColors : inactiveColors}">
+                    <span class="w-3.5 h-3.5 rounded flex items-center justify-center border ${checked ? 'border-white/60 bg-white/20' : 'border-slate-300 dark:border-slate-600'}">
+                        ${checked ? '<svg class="w-2.5 h-2.5" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L4.8 8.5L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
+                    </span>
+                    <span>${label}</span>
+                </button>
+            `;
+        }
+
+        function renderChapterRowHTML(ch) {
+            const r1 = isChecked(ch.key, 'r1');
+            const r2 = isChecked(ch.key, 'r2');
+            const bothDone = r1 && r2;
+
+            return `
+                <div class="chapter-row flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-xl border transition-colors ${
+                    bothDone
+                        ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200/70 dark:border-emerald-900/40'
+                        : 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-800/70'
+                }" data-chapter-key="${ch.key}">
+                    <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+                        <span class="w-2 h-2 rounded-full shrink-0 mt-1.5 sm:mt-0 ${
+                            bothDone ? 'bg-emerald-500' : (r1 || r2 ? 'bg-teal-400' : 'bg-slate-300 dark:bg-slate-600')
+                        }"></span>
+                        <span class="text-sm leading-snug ${
+                            bothDone
+                                ? 'text-slate-500 dark:text-slate-400 line-through decoration-emerald-500/40'
+                                : 'text-slate-700 dark:text-slate-200 font-medium'
+                        }">
+                            ${ch.title}
+                        </span>
+                        ${bothDone ? '<span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 shrink-0">Validé</span>' : ''}
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 pl-4 sm:pl-0">
+                        ${createCheckboxButtonHTML(ch.key, 'r1', 'R1')}
+                        ${createCheckboxButtonHTML(ch.key, 'r2', 'R2')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSubjects() {
+            const container = document.getElementById('subjectsContainer');
+            const emptyState = document.getElementById('emptySearchState');
+            const englishCard = document.getElementById('englishReminderCard');
+            const query = normalizeText(currentSearch.trim());
+
+            let visibleSubjectsCount = 0;
+            let html = '';
+
+            CURRICULUM.forEach((subject) => {
+                const allChapters = getSubjectChapters(subject);
+                const subjectMatches = normalizeText(subject.name).includes(query);
+
+                // Filtrer les chapitres si une recherche est active
+                const filteredChapters = query
+                    ? (subjectMatches ? allChapters : allChapters.filter(ch => normalizeText(ch.title).includes(query) || (ch.subgroupTitle && normalizeText(ch.subgroupTitle).includes(query))))
+                    : allChapters;
+
+                if (query && filteredChapters.length === 0) {
+                    return; // Ne pas afficher la matière si rien ne correspond
+                }
+
+                visibleSubjectsCount++;
+
+                // Calcul des stats de la matière (toujours sur l'ensemble de ses chapitres)
+                const totalChapters = allChapters.length;
+                const totalBoxes = totalChapters * 2;
+                let checkedBoxes = 0;
+                allChapters.forEach(ch => {
+                    if (isChecked(ch.key, 'r1')) checkedBoxes++;
+                    if (isChecked(ch.key, 'r2')) checkedBoxes++;
+                });
+                const percent = totalBoxes > 0 ? Math.round((checkedBoxes / totalBoxes) * 100) : 0;
+
+                // Déplier automatiquement si une recherche est active et correspond
+                const isOpen = query ? true : openSubjects.has(subject.id);
+
+                // Construction du contenu interne (avec ou sans sous-groupes)
+                let bodyHTML = '';
+                if (subject.subgroups) {
+                    subject.subgroups.forEach((sg, sgIdx) => {
+                        const sgChapters = sg.chapters.map((title, cIdx) => ({
+                            key: getChapterKey(subject.id, cIdx, sgIdx),
+                            title,
+                            subgroupTitle: sg.title
+                        }));
+                        const visibleSgChapters = query && !subjectMatches
+                            ? sgChapters.filter(ch => normalizeText(ch.title).includes(query) || normalizeText(sg.title).includes(query))
+                            : sgChapters;
+
+                        if (visibleSgChapters.length === 0) return;
+
+                        bodyHTML += `
+                            <div class="mb-5 last:mb-0">
+                                <div class="flex items-center gap-2 mb-2.5 px-1">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-teal-500"></span>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                                        ${sg.title}
+                                    </h3>
+                                    <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                                        (${visibleSgChapters.length})
+                                    </span>
+                                </div>
+                                <div class="space-y-2">
+                                    ${visibleSgChapters.map(renderChapterRowHTML).join('')}
+                                </div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    bodyHTML = `
+                        <div class="space-y-2">
+                            ${filteredChapters.map(renderChapterRowHTML).join('')}
+                        </div>
+                    `;
+                }
+
+                html += `
+                    <article class="accordion-item ${isOpen ? 'open' : ''} bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden transition-shadow hover:shadow-md" data-subject-id="${subject.id}">
+                        <!-- En-tête cliquable de la matière -->
+                        <button type="button"
+                            data-toggle-subject="${subject.id}"
+                            class="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer focus:outline-none focus:bg-slate-50/70 dark:focus:bg-slate-800/40 transition-colors">
+                            <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                                <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+                                    <i data-lucide="${subject.icon}" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                                        <h2 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
+                                            ${subject.name}
+                                        </h2>
+                                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">
+                                            ${totalChapters} chapitre${totalChapters > 1 ? 's' : ''}
+                                        </span>
+                                    </div>
+                                    <!-- Mini barre de progression de la matière -->
+                                    <div class="flex items-center gap-2.5 mt-2 max-w-xs">
+                                        <div class="flex-1 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                            <div class="progress-bar-fill h-full rounded-full ${percent === 100 ? 'bg-emerald-500' : 'bg-teal-500'}" style="width: ${percent}%"></div>
+                                        </div>
+                                        <span class="text-xs font-bold tabular-nums ${percent === 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'}">
+                                            ${percent}%
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                                    ${checkedBoxes}/${totalBoxes}
+                                </span>
+                                <span class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800/60">
+                                    <i data-lucide="chevron-down" class="accordion-chevron w-4 h-4"></i>
+                                </span>
+                            </div>
+                        </button>
+
+                        <!-- Liste des chapitres (Accordéon fluide) -->
+                        <div class="accordion-content">
+                            <div class="accordion-inner">
+                                <div class="px-4 sm:px-6 pb-5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                                    ${bodyHTML}
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            });
+
+            container.innerHTML = html;
+
+            // Afficher ou masquer la carte Anglais lors de la recherche
+            const englishMatches = !query || normalizeText('Anglais révision générale rappel').includes(query);
+            englishCard.classList.toggle('hidden', !englishMatches);
+
+            // Afficher ou masquer l'état vide
+            emptyState.classList.toggle('hidden', visibleSubjectsCount > 0 || englishMatches);
+
+            // Rendu des cases R1/R2 pour la carte Anglais
+            const engContainer = document.getElementById('englishCheckboxes');
+            engContainer.innerHTML = `
+                ${createCheckboxButtonHTML(ENGLISH_ITEM_ID, 'r1', 'R1')}
+                ${createCheckboxButtonHTML(ENGLISH_ITEM_ID, 'r2', 'R2')}
+            `;
+
+            // Réinitialiser les icônes Lucide
+            lucide.createIcons();
+        }
+
+        function updateGlobalStats() {
+            let totalChapters = 0;
+            let totalR1 = 0;
+            let totalR2 = 0;
+            let fullyCompletedChapters = 0;
+
+            CURRICULUM.forEach((subject) => {
+                const chapters = getSubjectChapters(subject);
+                totalChapters += chapters.length;
+                chapters.forEach(ch => {
+                    const r1 = isChecked(ch.key, 'r1');
+                    const r2 = isChecked(ch.key, 'r2');
+                    if (r1) totalR1++;
+                    if (r2) totalR2++;
+                    if (r1 && r2) fullyCompletedChapters++;
+                });
+            });
+
+            // Inclure aussi l'anglais dans le calcul global
+            totalChapters += 1;
+            const engR1 = isChecked(ENGLISH_ITEM_ID, 'r1');
+            const engR2 = isChecked(ENGLISH_ITEM_ID, 'r2');
+            if (engR1) totalR1++;
+            if (engR2) totalR2++;
+            if (engR1 && engR2) fullyCompletedChapters++;
+
+            const totalBoxes = totalChapters * 2;
+            const totalChecked = totalR1 + totalR2;
+            const globalPercent = totalBoxes > 0 ? Math.round((totalChecked / totalBoxes) * 100) : 0;
+
+            document.getElementById('globalPercent').textContent = `${globalPercent}%`;
+            document.getElementById('globalFraction').textContent = `${totalChecked} / ${totalBoxes} cases validées`;
+            document.getElementById('globalProgressBar').style.width = `${globalPercent}%`;
+            document.getElementById('statR1').textContent = `${totalR1} / ${totalChapters}`;
+            document.getElementById('statR2').textContent = `${totalR2} / ${totalChapters}`;
+            document.getElementById('completedChaptersBadge').textContent =
+                `${fullyCompletedChapters} chapitre${fullyCompletedChapters > 1 ? 's' : ''} 100% révisé${fullyCompletedChapters > 1 ? 's' : ''} (R1 + R2)`;
+        }
+
+        function updateUI() {
+            renderSubjects();
+            updateGlobalStats();
+        }
+
+        // ============================================================
+        // 4. ÉVÉNEMENTS & INTERACTIONS
+        // ============================================================
+        document.addEventListener('click', (e) => {
+            // Clic sur une case R1 ou R2
+            const checkBtn = e.target.closest('[data-key][data-type]');
+            if (checkBtn) {
+                e.stopPropagation();
+                toggleCheck(checkBtn.dataset.key, checkBtn.dataset.type);
+                return;
+            }
+
+            // Clic sur l'en-tête d'une matière (accordéon)
+            const toggleBtn = e.target.closest('[data-toggle-subject]');
+            if (toggleBtn && !currentSearch.trim()) {
+                const subjectId = toggleBtn.dataset.toggleSubject;
+                const item = toggleBtn.closest('.accordion-item');
+                if (openSubjects.has(subjectId)) {
+                    openSubjects.delete(subjectId);
+                    item.classList.remove('open');
+                } else {
+                    openSubjects.add(subjectId);
+                    item.classList.add('open');
+                }
+                syncToggleAllButtonText();
+            }
+        });
+
+        // Barre de recherche
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+        searchInput.addEventListener('input', (e) => {
+            currentSearch = e.target.value;
+            clearSearchBtn.classList.toggle('hidden', currentSearch.length === 0);
+            renderSubjects();
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            currentSearch = '';
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            renderSubjects();
+            searchInput.focus();
+        });
+
+        // Tout déplier / Tout replier
+        const toggleAllBtn = document.getElementById('toggleAllBtn');
+        const toggleAllText = document.getElementById('toggleAllText');
+
+        function syncToggleAllButtonText() {
+            allExpanded = openSubjects.size === CURRICULUM.length;
+            toggleAllText.textContent = allExpanded ? 'Tout replier' : 'Tout déplier';
+        }
+
+        toggleAllBtn.addEventListener('click', () => {
+            if (openSubjects.size === CURRICULUM.length) {
+                openSubjects.clear();
+            } else {
+                CURRICULUM.forEach(s => openSubjects.add(s.id));
+            }
+            syncToggleAllButtonText();
+            renderSubjects();
+        });
+
+        // Modale de réinitialisation
+        const resetModal = document.getElementById('resetModal');
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            resetModal.classList.remove('hidden');
+        });
+        document.getElementById('cancelResetBtn').addEventListener('click', () => {
+            resetModal.classList.add('hidden');
+        });
+        document.getElementById('confirmResetBtn').addEventListener('click', () => {
+            progressState = {};
+            saveState();
+            resetModal.classList.add('hidden');
+            updateUI();
+        });
+        resetModal.addEventListener('click', (e) => {
+            if (e.target === resetModal) {
+                resetModal.classList.add('hidden');
+            }
+        });
+
+        // Gestion du thème clair / sombre
+        const themeToggle = document.getElementById('themeToggle');
+        function initTheme() {
+            try {
+                const savedTheme = localStorage.getItem(THEME_KEY);
+                if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        }
+        themeToggle.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            try {
+                localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            } catch (e) {}
+        });
+
+        // ============================================================
+        // 5. INITIALISATION
+        // ============================================================
+        initTheme();
+        loadState();
+        updateUI();
+    </script>
+</body>
+</html>
